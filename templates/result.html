@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Result — AI Simulator</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="scanline"></div>
+    <nav class="navbar">
+        <div class="logo">INTERVIEWAI</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/dashboard">Dashboard</a>
+        </div>
+    </nav>
+
+    <main class="result-main">
+        <div class="result-header">
+            <h1 class="dash-title">INTERVIEW <span class="accent">RESULTS</span></h1>
+            <div class="result-actions">
+                <a href="/dashboard" class="back-btn">← Dashboard</a>
+                <a href="/" class="new-interview-btn">+ New Interview</a>
+            </div>
+        </div>
+
+        <div id="resultContent">
+            <div class="loading-state">Loading results...</div>
+        </div>
+    </main>
+
+    <script>
+        const sessionId = '{{ session_id }}';
+
+        async function loadResult() {
+            try {
+                const res = await fetch(`/api/interview/detail/${sessionId}`);
+                if (!res.ok) throw new Error('Not found');
+                const data = await res.json();
+                renderResult(data);
+            } catch (err) {
+                document.getElementById('resultContent').innerHTML =
+                    '<div class="empty-state">Could not load results. The interview may still be in progress.</div>';
+            }
+        }
+
+        function renderResult(data) {
+            const iv = data.interview;
+            const answers = data.answers;
+            const scoreClass = iv.total_score >= 7 ? 'good' : iv.total_score >= 5 ? 'ok' : 'low';
+            const modeName = { hr: 'HR', technical: 'Technical', system_design: 'System Design' }[iv.mode] || iv.mode;
+
+            let html = `
+            <div class="result-summary-card">
+                <div class="summary-left">
+                    <div class="summary-mode">${modeName} Interview</div>
+                    <div class="summary-meta">
+                        ${iv.pressure_mode ? '<span class="mini-badge pressure">⚡ Pressure Mode</span>' : ''}
+                        <span>${iv.question_count} questions answered</span>
+                        <span>Status: ${iv.status}</span>
+                    </div>
+                </div>
+                <div class="summary-score ${scoreClass}">
+                    <div class="big-score">${iv.total_score.toFixed(1)}</div>
+                    <div class="score-label">/ 10</div>
+                </div>
+            </div>
+
+            <div class="answers-section">
+                <h2 class="section-title">Question-by-Question Breakdown</h2>
+            `;
+
+            if (!answers || answers.length === 0) {
+                html += '<div class="empty-state">No answers recorded for this session.</div>';
+            } else {
+                answers.forEach((a, i) => {
+                    const sc = a.score >= 7 ? 'good' : a.score >= 5 ? 'ok' : 'low';
+                    const fillerText = a.filler_word_count > 0
+                        ? `⚠️ ${a.filler_word_count} filler word(s) detected`
+                        : '✅ No filler words';
+
+                    html += `
+                    <div class="answer-card">
+                        <div class="answer-card-header">
+                            <div class="q-num">Q${i + 1}</div>
+                            <div class="q-text">${escapeHtml(a.question_text)}</div>
+                            <div class="q-score ${sc}">${a.score.toFixed(1)}</div>
+                        </div>
+                        <div class="answer-card-body">
+                            <div class="given-answer">
+                                <strong>Answer:</strong>
+                                <p>${a.answer_text ? escapeHtml(a.answer_text) : '<em>No answer given</em>'}</p>
+                            </div>
+                            <div class="mini-scores">
+                                <span>Correctness: <strong>${a.correctness.toFixed(1)}</strong></span>
+                                <span>Clarity: <strong>${a.clarity.toFixed(1)}</strong></span>
+                                <span>Confidence: <strong>${a.confidence.toFixed(1)}</strong></span>
+                                <span>Time: <strong>${a.time_taken}s</strong></span>
+                            </div>
+                            <div class="filler-line">${fillerText}</div>
+                            <div class="feedback-box">
+                                <strong>AI Feedback:</strong>
+                                <p>${a.ai_feedback ? escapeHtml(a.ai_feedback) : '—'}</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                });
+            }
+
+            html += '</div>';
+            document.getElementById('resultContent').innerHTML = html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(text));
+            return div.innerHTML;
+        }
+
+        loadResult();
+    </script>
+</body>
+</html>

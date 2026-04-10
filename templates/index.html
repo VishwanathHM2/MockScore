@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview Simulator</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="scanline"></div>
+    <nav class="navbar">
+        <div class="logo">INTERVIEWAI</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/dashboard">Dashboard</a>
+        </div>
+    </nav>
+
+    <main class="hero">
+        <div class="hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="hero-content">
+            <div class="tag-line">POWERED BY GROK AI</div>
+            <h1 class="hero-title">MASTER THE<br><span class="accent">INTERVIEW</span></h1>
+            <p class="hero-sub">AI-driven mock interviews with real-time evaluation, pressure mode, and performance analytics.</p>
+
+            <div class="config-card">
+                <h2>Configure Your Session</h2>
+
+                <div class="form-group">
+                    <label>Interview Mode</label>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="hr">HR</button>
+                        <button class="mode-btn" data-mode="technical">Technical</button>
+                        <button class="mode-btn" data-mode="system_design">System Design</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Difficulty</label>
+                    <div class="mode-selector">
+                        <button class="diff-btn" data-diff="easy">Easy</button>
+                        <button class="diff-btn active" data-diff="medium">Medium</button>
+                        <button class="diff-btn" data-diff="hard">Hard</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="toggle-label">
+                        <div class="toggle-info">
+                            <span class="toggle-name">⚡ Pressure Mode</span>
+                            <span class="toggle-desc">Timer + interruptions + dynamic difficulty</span>
+                        </div>
+                        <div class="toggle-wrap">
+                            <input type="checkbox" id="pressureToggle">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+
+                <button class="start-btn" id="startBtn" onclick="startInterview()">
+                    START INTERVIEW
+                </button>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature-item">
+                <div class="feat-icon">🧠</div>
+                <div class="feat-text">
+                    <strong>AI Evaluation</strong>
+                    <span>Score, correctness, clarity & confidence</span>
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">⏱️</div>
+                <div class="feat-text">
+                    <strong>Pressure Mode</strong>
+                    <span>Timed responses + random interruptions</span>
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">🎤</div>
+                <div class="feat-text">
+                    <strong>Voice Input</strong>
+                    <span>Speak your answers naturally</span>
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">📊</div>
+                <div class="feat-text">
+                    <strong>Analytics</strong>
+                    <span>Track your progress over time</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let selectedMode = 'hr';
+        let selectedDiff = 'medium';
+        let pressureMode = false;
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedMode = btn.dataset.mode;
+            });
+        });
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedDiff = btn.dataset.diff;
+            });
+        });
+
+        document.getElementById('pressureToggle').addEventListener('change', e => {
+            pressureMode = e.target.checked;
+        });
+
+        async function startInterview() {
+            const btn = document.getElementById('startBtn');
+            btn.textContent = 'INITIALIZING...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/interview/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mode: selectedMode,
+                        pressure_mode: pressureMode,
+                        difficulty: selectedDiff
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Failed to start interview');
+                }
+
+                const data = await res.json();
+                sessionStorage.setItem('interviewData', JSON.stringify(data));
+                sessionStorage.setItem('interviewMode', selectedMode);
+                sessionStorage.setItem('pressureMode', pressureMode);
+                window.location.href = '/interview';
+            } catch (err) {
+                alert('Error: ' + err.message);
+                btn.textContent = 'START INTERVIEW';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

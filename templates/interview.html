@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Session — AI Simulator</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="interview-body">
+    <div class="scanline"></div>
+
+    <header class="interview-header">
+        <div class="logo">INTERVIEWAI</div>
+        <div class="interview-meta">
+            <span class="meta-badge" id="modeBadge">HR</span>
+            <span class="meta-badge pressure-badge" id="pressureBadge" style="display:none">⚡ PRESSURE</span>
+            <span class="meta-badge diff-badge" id="diffBadge">MEDIUM</span>
+        </div>
+        <div class="question-counter" id="questionCounter">Q 1 / 8</div>
+    </header>
+
+    <!-- Timer Bar (pressure mode) -->
+    <div class="timer-container" id="timerContainer" style="display:none">
+        <div class="timer-bar">
+            <div class="timer-fill" id="timerFill"></div>
+        </div>
+        <div class="timer-text" id="timerText">90s</div>
+    </div>
+
+    <!-- Interruption Alert -->
+    <div class="interruption-banner" id="interruptionBanner" style="display:none">
+        ⚡ INTERRUPTION! Follow-up question incoming...
+    </div>
+
+    <main class="interview-main">
+        <!-- Question Panel -->
+        <section class="question-panel" id="questionPanel">
+            <div class="panel-label">INTERVIEWER</div>
+            <div class="question-text" id="questionText">Loading question...</div>
+            <div class="difficulty-chip" id="diffChip">Medium</div>
+        </section>
+
+        <!-- Feedback Panel (shown after submission) -->
+        <section class="feedback-panel" id="feedbackPanel" style="display:none">
+            <div class="panel-label">EVALUATION</div>
+            <div class="scores-grid">
+                <div class="score-item">
+                    <div class="score-label">Overall</div>
+                    <div class="score-value" id="scoreVal">—</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Correctness</div>
+                    <div class="score-value" id="correctnessVal">—</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Clarity</div>
+                    <div class="score-value" id="clarityVal">—</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Confidence</div>
+                    <div class="score-value" id="confidenceVal">—</div>
+                </div>
+            </div>
+            <div class="filler-info" id="fillerInfo"></div>
+            <div class="ai-feedback" id="aiFeedback"></div>
+            <div class="diff-change-notice" id="diffChangeNotice" style="display:none"></div>
+            <button class="next-btn" id="nextBtn" onclick="loadNextQuestion()">NEXT QUESTION →</button>
+        </section>
+
+        <!-- Answer Panel -->
+        <section class="answer-panel" id="answerPanel">
+            <div class="answer-tools">
+                <div class="panel-label">YOUR ANSWER</div>
+                <div class="tool-btns">
+                    <button class="tool-btn" id="micBtn" onclick="toggleSpeech()">🎤 Speak</button>
+                    <button class="tool-btn clear-btn" onclick="clearAnswer()">✕ Clear</button>
+                </div>
+            </div>
+            <textarea 
+                id="answerInput" 
+                placeholder="Type your answer here, or click 🎤 Speak to use voice input..." 
+                rows="8"
+            ></textarea>
+            <div class="answer-footer">
+                <span class="word-count" id="wordCount">0 words</span>
+                <button class="submit-btn" id="submitBtn" onclick="submitAnswer()">
+                    SUBMIT ANSWER
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/speech.js"></script>
+    <script src="/static/js/interview.js"></script>
+</body>
+</html>
