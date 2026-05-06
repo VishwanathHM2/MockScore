@@ -4,7 +4,7 @@ from datetime import datetime
 
 
 class StartInterviewRequest(BaseModel):
-    mode: str  # hr, technical, system_design
+    mode: str
     pressure_mode: bool = False
     difficulty: str = "medium"
 
