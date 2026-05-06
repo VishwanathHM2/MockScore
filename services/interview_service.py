@@ -19,8 +19,7 @@ from typing import List
 
 async def start_interview(req: StartInterviewRequest) -> StartInterviewResponse:
     session_id = create_session(req.mode, req.pressure_mode, req.difficulty)
-    
-    # Insert into DB
+
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             """INSERT INTO interviews (session_id, mode, pressure_mode, difficulty)
@@ -28,11 +27,9 @@ async def start_interview(req: StartInterviewRequest) -> StartInterviewResponse:
             (session_id, req.mode, int(req.pressure_mode), req.difficulty)
         )
         await db.commit()
-    
-    # Generate first question
+ 
     question_text = await generate_question(req.mode, req.difficulty, [], 0)
-    
-    # Store question
+ 
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
             """INSERT INTO questions (session_id, question_text, question_type, difficulty, order_num)
@@ -62,8 +59,7 @@ async def submit_answer(req: SubmitAnswerRequest) -> SubmitAnswerResponse:
     session = get_session(req.session_id)
     if not session:
         raise ValueError("Session not found or expired.")
-    
-    # Get the question text
+  
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute(
@@ -79,24 +75,19 @@ async def submit_answer(req: SubmitAnswerRequest) -> SubmitAnswerResponse:
     q_difficulty = row["difficulty"]
     mode = session["mode"]
     
-    # Detect filler words (Python logic, not LLM)
     filler_count, filler_list = detect_filler_words(req.answer_text)
     local_clarity = calculate_clarity_from_text(req.answer_text)
     local_confidence = calculate_confidence_from_text(req.answer_text, filler_count)
     
-    # AI evaluation
     ai_result = await evaluate_answer(mode, question_text, req.answer_text, q_difficulty)
     
-    # Blend AI confidence/clarity with local analysis
     final_clarity = round((ai_result["clarity"] + local_clarity) / 2, 1)
     final_confidence = round((ai_result["confidence"] + local_confidence) / 2, 1)
     
-    # Filler word penalty on score
     filler_penalty = min(filler_count * 0.2, 2.0)
     final_score = max(0.0, round(ai_result["score"] - filler_penalty, 1))
     final_correctness = round(ai_result["correctness"], 1)
     
-    # Store answer in DB
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             """INSERT INTO answers 
@@ -121,22 +112,17 @@ async def submit_answer(req: SubmitAnswerRequest) -> SubmitAnswerResponse:
         filler_words=filler_list,
         ai_feedback=ai_result["feedback"]
     )
-    
-    # Adjust difficulty (pressure mode)
     new_difficulty = adjust_difficulty(req.session_id, final_score)
     
     q_count = session.get("question_count", 1)
     MAX_QUESTIONS = 8
     
     if q_count >= MAX_QUESTIONS:
-        # End interview
         await finish_interview(req.session_id)
         return SubmitAnswerResponse(
             evaluation=evaluation,
             interview_complete=True
         )
-    
-    # Check for interruption
     is_interruption = should_trigger_interruption(req.session_id)
     next_question_text = None
     next_question_id = None
@@ -153,7 +139,6 @@ async def submit_answer(req: SubmitAnswerRequest) -> SubmitAnswerResponse:
         )
         q_type = "main"
     
-    # Store next question
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
             """INSERT INTO questions (session_id, question_text, question_type, difficulty, order_num)
