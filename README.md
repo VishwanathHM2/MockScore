@@ -1,4 +1,4 @@
-# AI Interview Simulator
+# MockScore
 
 Full-stack AI-powered interview simulator with Pressure Mode, voice input, and performance analytics.
 
